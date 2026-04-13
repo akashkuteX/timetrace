@@ -1,0 +1,15 @@
+# Go
+*/vendor/
+*/*.exe
+*/tmp/
+
+# Node
+dashboard/node_modules/
+dashboard/dist/
+
+# Docker
+infra/clickhouse-data/
+
+# Environment
+.env
+*.env

@@ -1,0 +1,59 @@
+networks:
+  timetrace:
+    driver: bridge
+
+services:
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: timetrace-zookeeper
+    networks: [timetrace]
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+  
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: timetrace-clickhouse
+    networks: [timetrace]
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - ./clickhouse-users.xml:/etc/clickhouse-server/users.d/default-user.xml
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: timetrace-kafka
+    networks: [timetrace]
+    depends_on: [zookeeper]
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: timetrace-timescaledb
+    networks: [timetrace]
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: timetrace
+      POSTGRES_USER: timetrace
+      POSTGRES_DB: traces
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: timetrace-redis
+    networks: [timetrace]
+    ports:
+      - "6379:6379"
